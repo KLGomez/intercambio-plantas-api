@@ -9,6 +9,7 @@ from .album import router as album_router
 from .calendar import router as calendar_router
 from .meetings import MeetingReader, PublicMeeting
 from .photos import Photos
+from .transfers import router as delivery_router
 
 
 def create_app(
@@ -21,6 +22,7 @@ def create_app(
     app.state.access = access
     app.state.photos = photos
     app.include_router(album_router)
+    app.include_router(delivery_router)
     app.include_router(router)
     app.include_router(calendar_router)
 
