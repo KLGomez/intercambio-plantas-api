@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from . import trades
 from .access import Access, router
 from .album import router as album_router
 from .calendar import router as calendar_router
@@ -23,6 +24,7 @@ def create_app(
     app.include_router(album_router)
     app.include_router(router)
     app.include_router(calendar_router)
+    app.include_router(trades.router)
 
     @app.middleware("http")
     async def private_cache(request: Request, call_next):
