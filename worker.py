@@ -5,6 +5,7 @@ from functools import lru_cache
 from workers import asgi, fetch
 
 from api.access import Access
+from api.chat import purge
 from api.firebase import CERTS, Firebase
 from api.http import create_app
 from api.meetings import PublicMeeting, public_query
@@ -50,4 +51,8 @@ app = create_app(
     os.getenv("WEB_ORIGIN"),
     worker_access,
 )
-Default = asgi.entrypoint(app)
+
+
+class Default(asgi.entrypoint(app)):
+    async def scheduled(self, controller, *args):
+        await purge(D1Reader(self.env.DB))
