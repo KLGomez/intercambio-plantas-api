@@ -63,6 +63,18 @@ El calendario mensual usa la hora de Buenos Aires (UTC−3 fijo para el piloto).
 
 Reprogramar mantiene la reserva mientras responden ambas partes y envía avisos internos. Una negativa o cancelación libera el saldo pendiente. Al vencer el plazo ya no se aceptan respuestas. Ejecutar `python -m api.expire` desde el entorno local para liberar reservas vencidas. Falta programar su ejecución periódica en producción. La migración 0004_calendar.sql se aplica después de 0003_access.sql.
 
+## Álbum y catálogo
+
+Aplicar la migración 0005 después de 0004. Para desarrollo local instalar el grupo opcional con `uv sync --group photos`. La carpeta privada `.photos/` queda excluida de Git. Workers todavía no tiene un proveedor de fotos y rechaza las cargas con HTTP 503.
+
+1. Enviar la imagen en el cuerpo de `POST /v1/me/photos` con Content-Type image/webp. Se admiten hasta 4 MiB, 4096 píxeles por lado y un solo fotograma. Guardar el upload_id durante los 15 minutos de vigencia.
+2. Publicar con `POST /v1/me/album` y enviar upload_id, groups, category, unit, quantity, name y public. El nombre puede omitirse. La difusión pública es opcional. Reintentar con el mismo upload_id evita duplicar fichas.
+3. Consultar `GET /v1/me/album`. Usar la versión como revision en `PATCH /v1/me/album/{item}` con status active, paused o archived. Para reemplazar una foto usar `PUT /v1/me/album/{item}/photo?revision=1`. Confirmar el archivo definitivo de la ficha en la interfaz antes de solicitarlo.
+4. Consultar `GET /v1/groups/{group}/items` con q y page. Cada página contiene hasta 12 resultados. La foto privada se consulta agregando /{item}/photo a la ruta. El organizador revisa la ficha y la imagen antes de enviar decision y revision a `PATCH /v1/groups/{group}/items/{item}/review`. Las decisiones son approve, withdraw y hide.
+5. La vista anónima `GET /v1/public/groups/{group}/items` permite consultar la miniatura en `/v1/public/groups/{group}/items/{photo}/thumbnail`. El identificador de foto requiere que el servidor vuelva a comprobar la aprobación en cada consulta.
+
+Ejecutar `python -m api.cleanup` para liberar cargas vencidas y procesar hasta 100 borrados por ejecución. Un fallo de almacenamiento deja el archivo en la cola para reintentar cinco minutos después. Falta programar esta tarea y conectar Cloudinary.
+
 ## Cloudflare
 
 `worker.py` adapta la misma aplicación a Workers y lee D1 mediante el enlace `DB`. Para probar el emulador, instalar Node.js y ejecutar `uv run --group cloudflare pywrangler dev`. Queda por validar el entorno de Workers, aplicar las migraciones a su base local y configurar el identificador real de D1 y el origen web antes de publicar. La base de Uvicorn es independiente de D1.

@@ -10,6 +10,7 @@ from .access import Access
 from .firebase import CERTS, Firebase
 from .http import create_app
 from .meetings import PublicMeeting, public_query
+from .photos import LocalPhotos
 
 ROOT = Path(__file__).resolve().parents[1]
 DATABASE = Path(os.getenv("PLANTAS_DB", ROOT / "local.sqlite")).resolve()
@@ -69,6 +70,7 @@ app = create_app(
     lambda _: SQLiteReader(DATABASE),
     os.getenv("WEB_ORIGIN", "http://localhost:5173"),
     lambda _: access,
+    LocalPhotos(ROOT / ".photos"),
 )
 
 if __name__ == "__main__":

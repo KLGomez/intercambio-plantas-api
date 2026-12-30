@@ -5,17 +5,22 @@ from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from .access import Access, router
+from .album import router as album_router
 from .calendar import router as calendar_router
 from .meetings import MeetingReader, PublicMeeting
+from .photos import Photos
 
 
 def create_app(
     reader: Callable[[Request], MeetingReader],
     origin: str | None = None,
     access: Callable[[Request], Access] | None = None,
+    photos: Photos | None = None,
 ) -> FastAPI:
     app = FastAPI(title="Intercambio de Plantas", version="0.1.0")
     app.state.access = access
+    app.state.photos = photos
+    app.include_router(album_router)
     app.include_router(router)
     app.include_router(calendar_router)
 
