@@ -124,12 +124,37 @@ async def me(session: Annotated[tuple[Database, str, bool], Depends(active)]):
 @router.get("/me/notifications")
 async def notifications(
     session: Annotated[tuple[Database, str, bool], Depends(active)],
+    page: Annotated[int, Query(ge=1, le=100000)] = 1,
+    unread: bool = False,
 ):
     db, uid, _ = session
     return await db.query(
-        "SELECT kind,ref,created_at,read_at FROM notifications WHERE recipient=? ORDER BY created_at DESC,event_id DESC LIMIT 50",
+        """SELECT event_id,kind,ref,created_at,read_at FROM notifications
+           WHERE recipient=? AND (?=0 OR read_at IS NULL)
+           ORDER BY created_at DESC,event_id DESC LIMIT 50 OFFSET ?""",
+        uid,
+        int(unread),
+        (page - 1) * 50,
+    )
+
+
+@router.put("/me/notifications/{event}/read")
+async def mark_read(
+    event: str, session: Annotated[tuple[Database, str, bool], Depends(active)]
+):
+    db, uid, _ = session
+    rows = await db.query(
+        """UPDATE notifications SET read_at=coalesce(read_at,unixepoch())
+        WHERE recipient=? AND event_id=?
+        AND EXISTS(SELECT 1 FROM profiles WHERE uid=? AND active=1)
+        RETURNING event_id,read_at""",
+        uid,
+        event,
         uid,
     )
+    if not rows:
+        raise HTTPException(404, "Aviso no disponible")
+    return rows[0]
 
 
 @router.post("/groups/{group}/membership", status_code=201)
